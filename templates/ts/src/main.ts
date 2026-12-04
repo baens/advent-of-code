@@ -1,9 +1,18 @@
-import { run as part1 } from "./part1";
-import { run as part2 } from "./part2";
+import { readInput } from "./input.ts";
+import { solve as part1 } from "./part1.ts";
+import { solve as part2 } from "./part2.ts";
 
-async function main() {
-    console.log('part 1', await part1(process.argv[2]));
-    console.log('part 2', await part2(process.argv[2]));
+// Usage: node src/main.ts [1|2] [file]   (defaults: both parts, input.txt)
+const [which, file = "input.txt"] = process.argv.slice(2);
+const input = await readInput(file);
+
+for (const [n, solve] of [
+	[1, part1],
+	[2, part2],
+] as const) {
+	if (which && which !== String(n)) continue;
+	const start = performance.now();
+	const answer = solve(input);
+	const ms = (performance.now() - start).toFixed(1);
+	console.log(`part ${n}: ${answer}  (${ms}ms)`);
 }
-
-main();

@@ -1,3 +1,6 @@
-export async function run(input: string):Promise<number> {
-    return 0;
+import { lines } from "./input.ts";
+
+export function solve(input: string): number {
+	const rows = lines(input);
+	return rows.length * 0;
 }

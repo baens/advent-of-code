@@ -1,6 +1,13 @@
-import { expect, test } from "vitest";
-import { run } from "./part2";
+import { describe, expect, test } from "vitest";
+import { readInput } from "./input.ts";
+import { solve } from "./part2.ts";
 
-test("run returns expected", async () => {
-	expect(await run("./test.txt")).toEqual(0);
+describe("part 2", () => {
+	test("example", async () => {
+		expect(solve(await readInput("test.txt"))).toBe(0);
+	});
+
+	test.skip("input", async () => {
+		expect(solve(await readInput("input.txt"))).toBe(0);
+	});
 });

@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+#MISE description="Scaffold an Advent of Code day from a template and download its input + example data"
+#MISE alias="day"
+#USAGE flag "-y --year <year>" help="Puzzle year (prompted if omitted, defaults to today's)"
+#USAGE flag "-d --day <day>" help="Puzzle day (prompted if omitted, defaults to today's)"
+#USAGE flag "-l --lang <lang>" help="Template name from templates/ (prompted if omitted)"
+set -euo pipefail
+
+root="${MISE_PROJECT_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
+templates_dir="$root/templates"
+
+# Puzzles unlock at midnight US Eastern, so "today" is judged in that timezone.
+read -r now_year now_month now_day < <(TZ=America/New_York date '+%Y %-m %-d')
+if (( now_month == 12 )); then
+  default_year=$now_year
+  default_day=$now_day
+  (( default_day > 25 )) && default_day=25
+else
+  default_year=$((now_year - 1))
+  default_day=1
+fi
+
+year="${usage_year:-}"
+day="${usage_day:-}"
+lang="${usage_lang:-}"
+
+if [[ -z "$year" ]]; then
+  read -r -p "Year [$default_year]: " year
+  year="${year:-$default_year}"
+fi
+if [[ -z "$day" ]]; then
+  read -r -p "Day [$default_day]: " day
+  day="${day:-$default_day}"
+fi
+
+[[ "$year" =~ ^[0-9]{4}$ ]] || { echo "Invalid year: $year" >&2; exit 1; }
+[[ "$day" =~ ^[0-9]{1,2}$ ]] && (( 10#$day >= 1 && 10#$day <= 25 )) || { echo "Invalid day: $day" >&2; exit 1; }
+day=$((10#$day))
+day_padded=$(printf '%02d' "$day")
+
+mapfile -t langs < <(find "$templates_dir" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort)
+(( ${#langs[@]} > 0 )) || { echo "No templates found in $templates_dir" >&2; exit 1; }
+
+if [[ -z "$lang" ]]; then
+  if (( ${#langs[@]} == 1 )); then
+    lang="${langs[0]}"
+    echo "Using only available template: $lang"
+  else
+    echo "Available templates:"
+    PS3="Language: "
+    select choice in "${langs[@]}"; do
+      [[ -n "$choice" ]] && { lang="$choice"; break; }
+      echo "Pick a number from the list."
+    done
+  fi
+fi
+[[ -d "$templates_dir/$lang" ]] || { echo "No template named '$lang' (have: ${langs[*]})" >&2; exit 1; }
+
+dest="$root/$year/$day_padded/$lang"
+
+if [[ -e "$dest" ]]; then
+  echo "$dest already exists; skipping template copy (will still fetch any missing data)."
+else
+  mkdir -p "$dest"
+  # Copy everything, including dotfiles, but leave build artifacts behind.
+  tar -C "$templates_dir/$lang" --exclude=node_modules --exclude=target --exclude=dist -cf - . | tar -C "$dest" -xf -
+  echo "Created $dest from templates/$lang"
+fi
+
+base_url="https://adventofcode.com/$year/day/$day"
+user_agent="${AOC_USER_AGENT:-advent-of-code-day-setup (mise task; curl)}"
+
+session="${AOC_SESSION:-}"
+session_file="${AOC_SESSION_FILE:-$HOME/.config/aoc/session}"
+if [[ -z "$session" && -f "$session_file" ]]; then
+  session="$(tr -d '[:space:]' < "$session_file")"
+fi
+
+curl_aoc() {
+  local args=(-fsSL -A "$user_agent")
+  [[ -n "$session" ]] && args+=(-H "Cookie: session=$session")
+  curl "${args[@]}" "$@"
+}
+
+# Puzzle input (requires being logged in).
+if [[ -s "$dest/input.txt" ]]; then
+  echo "input.txt already present"
+elif [[ -z "$session" ]]; then
+  echo "No AoC session found; skipping input.txt." >&2
+  echo "  Set AOC_SESSION or put your session cookie in $session_file" >&2
+elif curl_aoc -o "$dest/input.txt.tmp" "$base_url/input"; then
+  mv "$dest/input.txt.tmp" "$dest/input.txt"
+  echo "Downloaded input.txt"
+else
+  rm -f "$dest/input.txt.tmp"
+  echo "Failed to download input (puzzle not unlocked yet, or session expired?)" >&2
+fi
+
+# Example data: the first <pre><code> block in the puzzle description.
+if [[ -s "$dest/test.txt" ]]; then
+  echo "test.txt already present"
+elif page="$(curl_aoc "$base_url")"; then
+  if printf '%s' "$page" | python3 -I -c '
+import html, re, sys
+page = sys.stdin.read()
+m = re.search(r"<pre><code>(.*?)</code></pre>", page, re.S)
+if not m:
+    sys.exit(1)
+sys.stdout.write(html.unescape(re.sub(r"<[^>]+>", "", m.group(1))))
+' > "$dest/test.txt"; then
+    echo "Extracted example data to test.txt (double-check it's the right block)"
+  else
+    rm -f "$dest/test.txt"
+    echo "Couldn't find example data on the puzzle page." >&2
+  fi
+else
+  echo "Failed to fetch puzzle page for example data." >&2
+fi
+
+echo
+echo "Ready: $dest"
