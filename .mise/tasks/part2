@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+#MISE description="Download part 2's example data into test2.txt for an already scaffolded day"
+#MISE alias="p2"
+#USAGE flag "-y --year <year>" help="Puzzle year (prompted if omitted, defaults to today's)"
+#USAGE flag "-d --day <day>" help="Puzzle day (prompted if omitted, defaults to today's)"
+#USAGE flag "-l --lang <lang>" help="Language folder under <year>/<day>/ (prompted if there's more than one)"
+#USAGE flag "-f --force" help="Overwrite test2.txt even if you've edited it"
+set -euo pipefail
+
+root="${MISE_PROJECT_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
+source "$root/.mise/lib/aoc.sh"
+
+year="${usage_year:-}"
+day="${usage_day:-}"
+lang="${usage_lang:-}"
+force="${usage_force:-false}"
+
+aoc_resolve_date
+day_dir="$root/$year/$day_padded"
+[[ -d "$day_dir" ]] || { echo "$day_dir doesn't exist; run \`mise run new\` first." >&2; exit 1; }
+aoc_pick_lang "$day_dir" solution
+
+dest="$day_dir/$lang"
+test1="$dest/test1.txt"
+test2="$dest/test2.txt"
+
+# Only replace test2.txt when it's missing or still the copy of test1.txt that
+# `new` left as a placeholder, unless --force.
+if [[ "$force" != true && -s "$test2" ]] && ! { [[ -s "$test1" ]] && cmp -s "$test1" "$test2"; }; then
+  echo "test2.txt has been edited (differs from test1.txt); not overwriting. Use --force to replace it." >&2
+  exit 1
+fi
+
+aoc_init_http
+if [[ -z "$session" ]]; then
+  echo "No AoC session found; part 2 is only shown to logged-in users who solved part 1." >&2
+  echo "  Set AOC_SESSION or put your session cookie in $session_file" >&2
+  exit 1
+fi
+
+page="$(curl_aoc "$base_url")" || { echo "Failed to fetch puzzle page." >&2; exit 1; }
+
+if printf '%s' "$page" | extract_example 2 > "$test2.tmp"; then
+  mv "$test2.tmp" "$test2"
+  echo "Extracted part 2 example to test2.txt (double-check it's the right block;"
+  echo "  part 2 often reuses part 1's example and shows other <pre> blocks instead)"
+else
+  status=$?
+  rm -f "$test2.tmp"
+  if (( status == 2 )); then
+    echo "Part 2 isn't visible yet: solve part 1 first (or check your session cookie)." >&2
+    exit 1
+  fi
+  echo "Part 2 has no code block of its own; it likely reuses part 1's example." >&2
+  if [[ ! -s "$test2" && -s "$test1" ]]; then
+    cp "$test1" "$test2"
+    echo "Copied test1.txt to test2.txt"
+  fi
+fi

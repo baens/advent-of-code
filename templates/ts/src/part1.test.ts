@@ -4,7 +4,7 @@ import { solve } from "./part1.ts";
 
 describe("part 1", () => {
 	test("example", async () => {
-		expect(solve(await readInput("test.txt"))).toBe(0);
+		expect(solve(await readInput("test1.txt"))).toBe(0);
 	});
 
 	test.skip("input", async () => {

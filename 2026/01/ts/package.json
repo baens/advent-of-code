@@ -1,0 +1,24 @@
+{
+	"name": "aoc",
+	"private": true,
+	"type": "module",
+	"engines": {
+		"node": ">=26"
+	},
+	"scripts": {
+		"start": "node src/main.ts",
+		"dev": "node --watch src/main.ts",
+		"part1": "node src/main.ts 1",
+		"part2": "node src/main.ts 2",
+		"test": "vitest",
+		"typecheck": "tsc",
+		"check": "biome check --write ."
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.6.10",
+		"@tsconfig/node26": "^26.0.2",
+		"@types/node": "^26.6.11",
+		"typescript": "^7.0.2",
+		"vitest": "^5.1.2"
+	}
+}
