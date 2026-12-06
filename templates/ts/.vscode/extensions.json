@@ -1,3 +1,17 @@
 {
-	"recommendations": ["biomejs.biome"]
+	"recommendations": [
+		// Formatter + linter (configured in biome.json and .vscode/settings.json)
+		"biomejs.biome",
+		// Run/debug the vitest suites from the Testing sidebar and inline gutter icons
+		"vitest.explorer",
+		// Picks up the node version from mise.toml and runs mise tasks
+		"hverlin.mise-vscode",
+		// Shows type errors and lint diagnostics inline, next to the offending line
+		"usernamehw.errorlens"
+	],
+	"unwantedRecommendations": [
+		// Biome replaces these; having them active causes competing formatters/lints
+		"esbenp.prettier-vscode",
+		"dbaeumer.vscode-eslint"
+	]
 }

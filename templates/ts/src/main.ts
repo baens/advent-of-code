@@ -2,8 +2,8 @@ import { readInput } from "./input.ts";
 import { solve as part1 } from "./part1.ts";
 import { solve as part2 } from "./part2.ts";
 
-// Usage: node src/main.ts [1|2] [file]   (defaults: both parts, input.txt)
-const [which, file = "input.txt"] = process.argv.slice(2);
+// Usage: node src/main.ts [1|2] [file]   (defaults: both parts, data.txt)
+const [which, file = "data.txt"] = process.argv.slice(2);
 const input = await readInput(file);
 
 for (const [n, solve] of [

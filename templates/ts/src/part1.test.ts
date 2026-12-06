@@ -2,12 +2,17 @@ import { describe, expect, test } from "vitest";
 import { readInput } from "./input.ts";
 import { solve } from "./part1.ts";
 
+// Expected answer for the example pasted into test.txt.
+const EXAMPLE_ANSWER = 0;
+// Your accepted answer for data.txt; fill it in to keep it from regressing.
+const ANSWER: number | undefined = undefined;
+
 describe("part 1", () => {
 	test("example", async () => {
-		expect(solve(await readInput("test1.txt"))).toBe(0);
+		expect(solve(await readInput("test.txt"))).toBe(EXAMPLE_ANSWER);
 	});
 
-	test.skip("input", async () => {
-		expect(solve(await readInput("input.txt"))).toBe(0);
+	test.skipIf(ANSWER === undefined)("data", async () => {
+		expect(solve(await readInput("data.txt"))).toBe(ANSWER);
 	});
 });

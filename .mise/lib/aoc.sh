@@ -70,19 +70,3 @@ curl_aoc() {
   [[ -n "$session" ]] && args+=(-H "Cookie: session=$session")
   curl "${args[@]}" "$@"
 }
-
-# Prints the first <pre><code> block of part $1's description; reads the puzzle
-# page on stdin. Exit 2 = that part isn't visible yet, 1 = no code block in it.
-extract_example() {
-  python3 -I -c '
-import html, re, sys
-part = int(sys.argv[1])
-articles = re.findall(r"<article class=\"day-desc\">(.*?)</article>", sys.stdin.read(), re.S)
-if len(articles) < part:
-    sys.exit(2)
-m = re.search(r"<pre><code>(.*?)</code></pre>", articles[part - 1], re.S)
-if not m:
-    sys.exit(1)
-sys.stdout.write(html.unescape(re.sub(r"<[^>]+>", "", m.group(1))))
-' "$1"
-}

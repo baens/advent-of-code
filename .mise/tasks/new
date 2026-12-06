@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Scaffold an Advent of Code day from a template and download its input + example data"
+#MISE description="Scaffold an Advent of Code day from a template and download its input and create an empty test.txt for the example"
 #MISE alias="day"
 #USAGE flag "-y --year <year>" help="Puzzle year (prompted if omitted, defaults to today's)"
 #USAGE flag "-d --day <day>" help="Puzzle day (prompted if omitted, defaults to today's)"
@@ -31,67 +31,25 @@ fi
 aoc_init_http
 
 # Puzzle input (requires being logged in).
-if [[ -s "$dest/input.txt" ]]; then
-  echo "input.txt already present"
+if [[ -s "$dest/data.txt" ]]; then
+  echo "data.txt already present"
 elif [[ -z "$session" ]]; then
-  echo "No AoC session found; skipping input.txt." >&2
+  echo "No AoC session found; skipping data.txt." >&2
   echo "  Set AOC_SESSION or put your session cookie in $session_file" >&2
-elif curl_aoc -o "$dest/input.txt.tmp" "$base_url/input"; then
-  mv "$dest/input.txt.tmp" "$dest/input.txt"
-  echo "Downloaded input.txt"
+elif curl_aoc -o "$dest/data.txt.tmp" "$base_url/input"; then
+  mv "$dest/data.txt.tmp" "$dest/data.txt"
+  echo "Downloaded data.txt"
 else
-  rm -f "$dest/input.txt.tmp"
+  rm -f "$dest/data.txt.tmp"
   echo "Failed to download input (puzzle not unlocked yet, or session expired?)" >&2
 fi
 
-# Example data, one file per part: test1.txt / test2.txt hold the first <pre><code>
-# block of that part's description. Part 2's description is only visible once
-# part 1 is solved, so until then test2.txt starts as a copy of test1.txt (part 2
-# usually reuses the same example). Re-run this task after solving part 1 to
-# swap in part 2's own example; a test2.txt you've edited is left alone.
-test1="$dest/test1.txt"
-test2="$dest/test2.txt"
-# test2.txt is a placeholder if it's missing or still identical to test1.txt.
-test2_placeholder() { [[ ! -s "$test2" ]] || { [[ -s "$test1" ]] && cmp -s "$test1" "$test2"; }; }
-
-if [[ -s "$test1" ]] && ! test2_placeholder; then
-  echo "test1.txt and test2.txt already present"
-elif page="$(curl_aoc "$base_url")"; then
-  if [[ -s "$test1" ]]; then
-    echo "test1.txt already present"
-  elif printf '%s' "$page" | extract_example 1 > "$test1.tmp"; then
-    mv "$test1.tmp" "$test1"
-    echo "Extracted part 1 example to test1.txt (double-check it's the right block)"
-  else
-    rm -f "$test1.tmp"
-    echo "Couldn't find part 1 example data on the puzzle page." >&2
-  fi
-
-  if printf '%s' "$page" | extract_example 2 > "$test2.tmp"; then
-    if [[ -s "$test2" ]] && cmp -s "$test2" "$test2.tmp"; then
-      rm -f "$test2.tmp"
-      echo "test2.txt already present"
-    else
-      mv "$test2.tmp" "$test2"
-      echo "Extracted part 2 example to test2.txt (double-check it's the right block;"
-      echo "  part 2 often reuses part 1's example and shows other <pre> blocks instead)"
-    fi
-  else
-    status=$?
-    rm -f "$test2.tmp"
-    if [[ -s "$test2" ]]; then
-      echo "test2.txt already present (copy of test1.txt)"
-    elif [[ -s "$test1" ]]; then
-      cp "$test1" "$test2"
-      if (( status == 2 )); then
-        echo "Part 2 not unlocked yet; copied test1.txt to test2.txt (run \"mise run part2\" after solving part 1)"
-      else
-        echo "No separate part 2 example; copied test1.txt to test2.txt"
-      fi
-    fi
-  fi
+# Example data: an empty test.txt to paste the puzzle's example into.
+if [[ -e "$dest/test.txt" ]]; then
+  echo "test.txt already present"
 else
-  echo "Failed to fetch puzzle page for example data." >&2
+  : > "$dest/test.txt"
+  echo "Created empty test.txt; paste the puzzle's example into it"
 fi
 
 echo

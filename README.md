@@ -3,16 +3,19 @@
 ## Setting up a day
 
 ```sh
-mise run new      # scaffold <year>/<day>/<lang> from templates/, download input.txt, test1.txt, test2.txt
-mise run part2    # after solving part 1: download part 2's example into test2.txt
+mise run new      # scaffold <year>/<day>/<lang> from templates/, download data.txt, create an empty test.txt
 ```
 
-Both ask for the year and day (defaulting to today) unless you pass `-y` / `-d`.
+It asks for the year and day (defaulting to today) unless you pass `-y` / `-d`.
+
+Paste the puzzle's example into `test.txt`, then set `EXAMPLE_ANSWER` in
+`src/part1.test.ts` / `src/part2.test.ts`. Once an answer is accepted, set `ANSWER`
+too so the `data` test guards it while you refactor.
 
 ## AoC session cookie
 
-Downloading `input.txt` and part 2's example requires you to be logged in, so the
-tasks need your adventofcode.com `session` cookie.
+Downloading `data.txt` requires you to be logged in, so the
+task needs your adventofcode.com `session` cookie.
 
 1. Log in at <https://adventofcode.com>.
 2. Open your browser's dev tools and find the cookies for `adventofcode.com`
